@@ -5,35 +5,40 @@ export default function NewsAggregator() {
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState("general");
   const [query, setQuery] = useState("");
+  const [error, setError] = useState(null);
 
-  const API_KEY = "559eedfb57ad4b57b23fc186eab13c0e"; // replace with your NewsAPI key
-  const URL = `https://newsapi.org/v2/top-headlines?country=us&category=${category}&q=${query}&apiKey=${API_KEY}`;
+  // ✅ Use backend API instead of NewsAPI directly
+  const URL = `http://localhost:8080/api/news?category=${category}&q=${query}`;
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
+
     fetch(URL)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch news");
+        return res.json();
+      })
       .then((data) => {
         setArticles(data.articles || []);
         setLoading(false);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setError("Error fetching news. Please try again later.");
+        setLoading(false);
+      });
   }, [category, query]);
 
   // --- Speech Function ---
   function speak(text) {
-    // stop any previous speech
-    window.speechSynthesis.cancel();
-
+    window.speechSynthesis.cancel(); // stop previous speech
     const utterance = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
-
-    // pick a good voice
     if (voices.length > 0) {
       utterance.voice =
         voices.find((v) => v.lang === "en-US") || voices[0];
     }
-
     utterance.lang = "en-US";
     utterance.rate = 1;
     window.speechSynthesis.speak(utterance);
@@ -47,6 +52,13 @@ export default function NewsAggregator() {
     return (
       <p style={{ textAlign: "center", marginTop: "20px" }}>
         Loading news...
+      </p>
+    );
+
+  if (error)
+    return (
+      <p style={{ textAlign: "center", color: "red", marginTop: "20px" }}>
+        {error}
       </p>
     );
 
@@ -190,12 +202,3 @@ export default function NewsAggregator() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
